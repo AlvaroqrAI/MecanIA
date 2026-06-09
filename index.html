@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MecanIA · Panel de Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+:root{
+  --bg:#0D0E14;--bg1:#12131A;--bg2:#181922;--bg3:#1E1F2B;--bg4:#252638;
+  --b:rgba(255,255,255,0.06);--b2:rgba(255,255,255,0.10);--b3:rgba(255,255,255,0.18);
+  --p:#7C6FE0;--p2:#9B8FEF;--p3:#C4BCFF;
+  --p-dim:rgba(124,111,224,0.12);--p-glo:rgba(124,111,224,0.22);--p-bdr:rgba(124,111,224,0.28);
+  --green:#34D399;--g-dim:rgba(52,211,153,0.10);--g-bdr:rgba(52,211,153,0.22);
+  --amber:#FBBF24;--a-dim:rgba(251,191,36,0.10);--a-bdr:rgba(251,191,36,0.22);
+  --red:#F87171;--r-dim:rgba(248,113,113,0.10);--r-bdr:rgba(248,113,113,0.22);
+  --t:#F1F0F5;--t2:#8B8A99;--t3:#4A4960;
+  --font:'Plus Jakarta Sans',sans-serif;--r:10px;--r2:14px;--sb:218px;
+}
+body{background:var(--bg);color:var(--t);font-family:var(--font);font-size:14px;display:flex}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* SETUP */
+#setup{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.setup-card{background:var(--bg2);border:1px solid var(--b2);border-radius:20px;padding:2.5rem;width:100%;max-width:440px;position:relative;overflow:hidden}
+.setup-card::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:300px;height:200px;background:radial-gradient(var(--p-glo),transparent 65%);pointer-events:none}
+.s-logo{font-size:1.5rem;font-weight:800;margin-bottom:.3rem}
+.s-logo em{font-style:normal;color:var(--p2)}
+.s-sub{font-size:.82rem;color:var(--t3);margin-bottom:2rem}
+.s-lbl{font-size:.78rem;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.5rem;display:block}
+.s-inp{width:100%;background:var(--bg3);border:1px solid var(--b2);color:var(--t);padding:.8rem 1rem;border-radius:9px;font-size:.88rem;font-family:var(--font);outline:none;transition:border-color .2s;margin-bottom:1rem}
+.s-inp:focus{border-color:var(--p)}
+.s-inp::placeholder{color:var(--t3)}
+.s-agent{background:var(--bg3);border:1px solid var(--p-bdr);border-radius:9px;padding:.75rem 1rem;display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
+.s-agent-ico{width:34px;height:34px;border-radius:8px;background:var(--p-dim);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.s-agent-name{font-size:.85rem;font-weight:600}
+.s-agent-id{font-size:.72rem;color:var(--t3);font-family:monospace;margin-top:1px}
+.btn-conn{width:100%;padding:.85rem;border-radius:9px;background:var(--p);color:#fff;font-size:.95rem;font-weight:600;font-family:var(--font);border:none;cursor:pointer;transition:all .2s;box-shadow:0 4px 20px var(--p-glo)}
+.btn-conn:hover{background:var(--p2);transform:translateY(-1px)}
+.btn-conn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.s-err{font-size:.8rem;color:var(--red);background:var(--r-dim);border:1px solid var(--r-bdr);border-radius:8px;padding:.6rem .9rem;margin-bottom:1rem;display:none}
+.s-note{font-size:.72rem;color:var(--t3);text-align:center;margin-top:.85rem}
+
+/* SIDEBAR */
+.sb{width:var(--sb);flex-shrink:0;background:var(--bg1);border-right:1px solid var(--b);display:flex;flex-direction:column;height:100vh;overflow:hidden;position:relative}
+.sb::before{content:'';position:absolute;top:-60px;left:-60px;width:220px;height:220px;background:radial-gradient(var(--p-glo),transparent 65%);pointer-events:none}
+.sb-logo{padding:20px 16px 14px;border-bottom:1px solid var(--b)}
+.sb-wm{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--t)}
+.sb-wm em{font-style:normal;color:var(--p2)}
+.sb-sub2{font-size:9.5px;font-weight:500;color:var(--t3);letter-spacing:.1em;text-transform:uppercase;margin-top:2px}
+.sb-agent{margin:10px;padding:10px 12px;background:var(--bg3);border:1px solid var(--p-bdr);border-radius:var(--r);display:flex;align-items:center;gap:9px}
+.sb-aico{width:30px;height:30px;border-radius:8px;background:var(--p-dim);border:1px solid var(--p-bdr);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.sb-aname{font-size:12px;font-weight:600;color:var(--t)}
+.sb-ast{font-size:10px;color:var(--green);display:flex;align-items:center;gap:4px;margin-top:1px}
+.sb-sec{padding:10px 10px 4px}
+.sb-slbl{font-size:9.5px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.12em;padding:0 7px;margin-bottom:3px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:8px;font-size:12.5px;color:var(--t2);cursor:pointer;transition:all .15s;margin-bottom:1px;border:1px solid transparent}
+.sb-item:hover{background:var(--bg3);color:var(--t)}
+.sb-item.active{background:var(--p-dim);color:var(--p3);border-color:var(--p-bdr);font-weight:500}
+.sb-item .ico{width:15px;text-align:center;font-size:13px;flex-shrink:0}
+.sb-live{width:6px;height:6px;border-radius:50%;background:var(--green);margin-left:auto;animation:lp 2s infinite}
+.sb-bot{margin-top:auto;border-top:1px solid var(--b);padding:10px}
+.sb-logout{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:8px;font-size:11.5px;color:var(--t3);cursor:pointer;transition:all .15s}
+.sb-logout:hover{background:var(--bg3);color:var(--red)}
+@keyframes lp{0%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{height:50px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--b);background:var(--bg1)}
+.tb-l{display:flex;align-items:center;gap:11px}
+.tb-bc{font-size:11.5px;color:var(--t3)}
+.tb-bc span{color:var(--t);font-weight:500}
+.tb-badge{display:flex;align-items:center;gap:5px;background:var(--p-dim);border:1px solid var(--p-bdr);color:var(--p2);padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:600}
+.tb-r{display:flex;align-items:center;gap:9px}
+.tb-live{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--green)}
+.tb-ldot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:lp 2s infinite}
+.tb-sel{background:var(--bg3);border:1px solid var(--b2);color:var(--t);padding:5px 10px;border-radius:7px;font-size:11.5px;font-family:var(--font);outline:none;cursor:pointer}
+.tb-ref{background:var(--bg3);border:1px solid var(--b2);color:var(--t2);padding:5px 10px;border-radius:7px;font-size:11px;cursor:pointer;font-family:var(--font);transition:all .15s}
+.tb-ref:hover{border-color:var(--p-bdr);color:var(--p3)}
+.tb-ref:disabled{opacity:.4;cursor:not-allowed}
+.tb-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p3));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+/* CONTENT */
+.content{flex:1;overflow-y:auto;padding:18px 22px;display:flex;flex-direction:column;gap:14px}
+.lbar{height:2px;background:var(--bg3);border-radius:1px;overflow:hidden;margin-bottom:4px;display:none}
+.lfill{height:100%;background:linear-gradient(90deg,var(--p),var(--p3));border-radius:1px;animation:la 1.5s ease-in-out infinite}
+@keyframes la{0%{width:0;margin-left:0}50%{width:60%;margin-left:20%}100%{width:0;margin-left:100%}}
+.err-banner{background:var(--r-dim);border:1px solid var(--r-bdr);border-radius:9px;padding:.75rem 1rem;font-size:.82rem;color:var(--red);margin-bottom:4px;display:none}
+
+/* SECTION */
+.sh{display:flex;align-items:center;justify-content:space-between}
+.sl{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.12em;display:flex;align-items:center;gap:7px}
+.sl::before{content:'';width:14px;height:2px;background:var(--p);border-radius:1px}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:11px}
+.kpi{background:var(--bg2);border:1px solid var(--b);border-radius:var(--r2);padding:15px;position:relative;overflow:hidden;transition:border-color .2s,transform .15s}
+.kpi:hover{border-color:var(--b2);transform:translateY(-1px)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--p-glo),transparent)}
+.kpi.gk::after{background:linear-gradient(90deg,transparent,rgba(52,211,153,.25),transparent)}
+.kt{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:11px}
+.ki{width:33px;height:33px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ki.p{background:var(--p-dim);border:1px solid var(--p-bdr)}
+.ki.g{background:var(--g-dim);border:1px solid var(--g-bdr)}
+.ki.a{background:var(--a-dim);border:1px solid var(--a-bdr)}
+.kb{display:flex;align-items:center;gap:3px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+.kb.up{background:var(--g-dim);color:var(--green);border:1px solid var(--g-bdr)}
+.kb.neu{background:var(--p-dim);color:var(--p2);border:1px solid var(--p-bdr)}
+.kv{font-size:25px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--t)}
+.kv.p{color:var(--p2)}.kv.g{color:var(--green)}.kv.a{color:var(--amber)}
+.kl{font-size:11px;color:var(--t2);margin-top:4px}
+.ks{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* CARD */
+.card{background:var(--bg2);border:1px solid var(--b);border-radius:var(--r2);padding:18px;overflow:hidden}
+.ct{font-size:12.5px;font-weight:700;color:var(--t);margin-bottom:3px}
+.cs{font-size:10.5px;color:var(--t3);margin-bottom:14px}
+.r2{display:grid;grid-template-columns:2fr 1fr;gap:11px}
+.r3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px}
+
+/* STATUS */
+.str{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--b)}
+.str:last-child{border-bottom:none}
+.stl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--t2)}
+.std{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.stv{font-size:12px;font-weight:600}
+
+/* INT BARS */
+.il{display:flex;flex-direction:column;gap:10px}
+.ir{display:flex;flex-direction:column;gap:4px}
+.im{display:flex;justify-content:space-between}
+.in{font-size:11px;color:var(--t2)}
+.inum{font-size:11px;font-weight:600;color:var(--t)}
+.itr{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.ifl{height:100%;border-radius:2px;transition:width .9s}
+
+/* FEED */
+.feed{display:flex;flex-direction:column;max-height:220px;overflow-y:auto}
+.fi{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid var(--b)}
+.fi:last-child{border-bottom:none}
+.fd{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.fa{font-size:11.5px;color:var(--t)}
+.ft{font-size:10px;color:var(--t3);margin-top:1px}
+
+/* TABLE */
+.ctbl{width:100%;border-collapse:collapse;font-size:11.5px}
+.ctbl th{padding:6px 11px;text-align:left;color:var(--t3);font-weight:600;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--b)}
+.ctbl td{padding:9px 11px;border-bottom:1px solid var(--b);color:var(--t2);vertical-align:top}
+.ctbl tr:last-child td{border-bottom:none}
+.ctbl tr:hover td{background:rgba(255,255,255,0.015)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;white-space:nowrap}
+.pp{background:var(--p-dim);color:var(--p3);border:1px solid var(--p-bdr)}
+.pg{background:var(--g-dim);color:var(--green);border:1px solid var(--g-bdr)}
+.pa{background:var(--a-dim);color:var(--amber);border:1px solid var(--a-bdr)}
+.pr2{background:var(--r-dim);color:var(--red);border:1px solid var(--r-bdr)}
+.pn{background:rgba(255,255,255,.04);color:var(--t3)}
+.trbox{background:var(--bg3);border:1px solid var(--b);border-radius:8px;padding:.6rem .85rem;max-height:70px;overflow:hidden;font-size:10.5px;color:var(--t2);line-height:1.55;cursor:pointer;transition:max-height .3s;position:relative}
+.trbox::after{content:'expandir ↓';position:absolute;bottom:2px;right:8px;font-size:9px;color:var(--p2)}
+.trbox.exp{max-height:300px;overflow-y:auto}
+.trbox.exp::after{display:none}
+
+/* AGENT VIEW */
+.ag-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.inr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--b);font-size:12px}
+.inr:last-child{border-bottom:none}
+.ink{color:var(--t2)}
+.inv{color:var(--t);font-weight:500;font-family:monospace;font-size:11px}
+.inv.n{font-family:var(--font);font-size:12px}
+
+/* EMPTY */
+.emp{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2.5rem;color:var(--t3);text-align:center;gap:.6rem}
+.emp .big{font-size:2rem}
+.emp p{font-size:.82rem;max-width:240px;line-height:1.6}
+
+/* VIEWS */
+#vr,#vl,#va{display:none;flex-direction:column;gap:14px}
+#vr.on,#vl.on,#va.on{display:flex}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="setup-card">
+    <div class="s-logo">Mecan<em>IA</em></div>
+    <div class="s-sub">Conecta tu agente Retell para ver datos en vivo</div>
+    <div class="s-agent">
+      <div class="s-agent-ico">🤖</div>
+      <div>
+        <div class="s-agent-name">Agente MecanIA</div>
+        <div class="s-agent-id">agent_7067162ece61aeaf383847227c</div>
+      </div>
+    </div>
+    <label class="s-lbl">Tu API Key de Retell</label>
+    <div class="s-err" id="s-err">API key incorrecta o sin permisos. Comprueba tu clave de Retell.</div>
+    <input type="password" class="s-inp" id="api-inp" placeholder="key_xxxxxxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+    <button class="btn-conn" id="btn-conn" onclick="connect()">Conectar agente →</button>
+    <div class="s-note">🔒 Tu API key se usa solo para esta sesión</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sb" id="sb" style="display:none">
+  <div class="sb-logo">
+    <div class="sb-wm">Mecan<em>IA</em></div>
+    <div class="sb-sub2">Panel en vivo</div>
+  </div>
+  <div class="sb-agent">
+    <div class="sb-aico">🔧</div>
+    <div>
+      <div class="sb-aname" id="sb-aname">Cargando...</div>
+      <div class="sb-ast"><div class="sb-live"></div>Agente activo</div>
+    </div>
+  </div>
+  <div class="sb-sec">
+    <div class="sb-slbl">Panel</div>
+    <a class="sb-item active" onclick="nav('r',this)"><span class="ico">▦</span>Inicio<div class="sb-live"></div></a>
+    <a class="sb-item" onclick="nav('l',this)"><span class="ico">📞</span>Llamadas</a>
+    <a class="sb-item" onclick="nav('a',this)"><span class="ico">🤖</span>Mi Agente</a>
+  </div>
+  <div class="sb-bot">
+    <div class="sb-logout" onclick="logout()">🔓 Cerrar sesión</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main" id="main" style="display:none">
+  <div class="topbar">
+    <div class="tb-l">
+      <span class="tb-bc">Panel / <span id="vname">Inicio</span></span>
+      <div class="tb-badge" id="tb-badge">🔧 CARGANDO...</div>
+    </div>
+    <div class="tb-r">
+      <div class="tb-live"><div class="tb-ldot"></div>En vivo</div>
+      <select class="tb-sel" id="period" onchange="loadData()">
+        <option value="7">7 días</option>
+        <option value="30">30 días</option>
+        <option value="90">90 días</option>
+      </select>
+      <button class="tb-ref" id="ref-btn" onclick="loadData()">↻ Actualizar</button>
+      <div class="tb-avatar">M</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="lbar" id="lbar"><div class="lfill"></div></div>
+    <div class="err-banner" id="err-banner"></div>
+
+    <!-- RESUMEN -->
+    <div id="vr" class="on">
+      <div>
+        <div class="sh" style="margin-bottom:11px">
+          <span class="sl">Métricas reales</span>
+          <span style="font-size:10.5px;color:var(--t3)" id="updated">—</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kt"><div class="ki p">📞</div><div class="kb neu" id="b1">—</div></div>
+            <div class="kv p" id="k1">—</div><div class="kl">Total llamadas</div><div class="ks" id="k1s">Cargando...</div>
+          </div>
+          <div class="kpi gk">
+            <div class="kt"><div class="ki g">⏱️</div><div class="kb up">duración</div></div>
+            <div class="kv g" id="k2">—</div><div class="kl">Duración media</div><div class="ks">Por llamada</div>
+          </div>
+          <div class="kpi">
+            <div class="kt"><div class="ki a">✅</div><div class="kb up">completadas</div></div>
+            <div class="kv a" id="k3">—</div><div class="kl">Completadas</div><div class="ks" id="k3s">—</div>
+          </div>
+          <div class="kpi">
+            <div class="kt"><div class="ki p">🌙</div><div class="kb neu">fuera horario</div></div>
+            <div class="kv p" id="k4">—</div><div class="kl">Fuera de horario</div><div class="ks">Antes 8h / después 20h</div>
+          </div>
+        </div>
+      </div>
+      <div class="r2">
+        <div class="card">
+          <div class="ct">Llamadas por día</div><div class="cs">Evolución del periodo</div>
+          <canvas id="aC" height="110"></canvas>
+        </div>
+        <div class="card">
+          <div class="ct">Estado del sistema</div><div class="cs">Conexiones activas</div>
+          <div>
+            <div class="str"><div class="stl"><div class="std" style="background:var(--green)"></div>Agente Retell</div><span class="stv" style="color:var(--green)">Activo</span></div>
+            <div class="str"><div class="stl"><div class="std" style="background:var(--green)"></div>API conectada</div><span class="stv" style="color:var(--green)">OK</span></div>
+            <div class="str"><div class="stl"><div class="std" style="background:var(--amber)"></div>Google Calendar</div><span class="stv" style="color:var(--amber)">Config. n8n</span></div>
+          </div>
+          <div style="margin-top:13px;padding:11px;background:var(--p-dim);border:1px solid var(--p-bdr);border-radius:9px">
+            <div style="font-size:9.5px;color:var(--t3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px">Fuera horario atendidas</div>
+            <div style="font-size:24px;font-weight:800;color:var(--p2)" id="k4b">—</div>
+            <div style="font-size:10px;color:var(--t3)">Clientes no perdidos</div>
+          </div>
+        </div>
+      </div>
+      <div class="r3">
+        <div class="card">
+          <div class="ct">Motivo de llamada</div><div class="cs">Detectado por IA</div>
+          <div class="il" id="il"></div>
+        </div>
+        <div class="card">
+          <div class="ct">Estado llamadas</div><div class="cs">Distribución</div>
+          <canvas id="pC" height="120"></canvas>
+          <div id="pl" style="margin-top:10px;display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+        <div class="card">
+          <div class="ct">Actividad reciente</div><div class="cs">Últimas llamadas</div>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LLAMADAS -->
+    <div id="vl">
+      <div class="sh"><span class="sl">Registro de llamadas</span><span style="font-size:10.5px;color:var(--t3)" id="cnt">—</span></div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:13px 17px;border-bottom:1px solid var(--b)"><div class="ct">Llamadas reales de tu agente</div></div>
+        <div style="overflow-x:auto">
+          <table class="ctbl">
+            <thead><tr><th>Fecha</th><th>Hora</th><th>Duración</th><th>Estado</th><th>Intención</th><th>Fuera horario</th><th>Transcript</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENTE -->
+    <div id="va">
+      <div class="sh"><span class="sl">Mi agente</span></div>
+      <div class="ag-grid">
+        <div class="card"><div class="ct">Configuración</div><div class="cs">Datos en Retell</div><div id="ag-det"></div></div>
+        <div class="card"><div class="ct">Estadísticas</div><div class="cs">Periodo seleccionado</div><div id="ag-st"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const AID = 'agent_7067162ece61aeaf383847227c';
+let KEY = '', calls = [], CH = {}, agentData = {};
+
+const BASE = window.location.origin; // usa el proxy de Vercel
+
+function fs(s){if(!s||s<0)return'—';const m=Math.floor(s/60),ss=s%60;return m>0?`${m}m ${ss}s`:`${ss}s`}
+function fd(ts){if(!ts)return'—';return new Date(ts).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})}
+function ft(ts){if(!ts)return'—';return new Date(ts).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+function fh(ts){if(!ts)return false;const h=new Date(ts).getHours();return h<8||h>=20}
+function intent(tr){
+  if(!tr)return'Sin transcript';const t=tr.toLowerCase();
+  if(/cit[ao]|reserv|apunt|agendar/i.test(t))return'Pedir cita';
+  if(/preci[o]|cuesta|cuánto|presupuest/i.test(t))return'Consulta precio';
+  if(/urgent|avería|testigo|humo|ruid[o]/i.test(t))return'Urgencia';
+  if(/horar|abierto|cerrado|cuándo/i.test(t))return'Consulta horario';
+  return'Consulta general';
+}
+
+async function connect(){
+  const k=document.getElementById('api-inp').value.trim();
+  if(!k){showErr('Introduce tu API key');return}
+  const btn=document.getElementById('btn-conn');
+  btn.disabled=true;btn.textContent='Conectando...';
+  document.getElementById('s-err').style.display='none';
+  try{
+    const r=await fetch(`${BASE}/api/agent?id=${AID}`,{headers:{'Authorization':`Bearer ${k}`}});
+    if(!r.ok)throw new Error('auth');
+    const ag=await r.json();
+    KEY=k;agentData=ag;
+    sessionStorage.setItem('rk',k);
+    launch(ag);
+  }catch(e){
+    document.getElementById('s-err').style.display='block';
+    btn.disabled=false;btn.textContent='Conectar agente →';
+  }
+}
+
+function launch(ag){
+  document.getElementById('setup').style.display='none';
+  document.getElementById('sb').style.display='flex';
+  document.getElementById('main').style.display='flex';
+  const n=ag.agent_name||'MecanIA';
+  document.getElementById('sb-aname').textContent=n;
+  document.getElementById('tb-badge').textContent='🔧 '+n.toUpperCase();
+  renderAgentDetails(ag);
+  loadData();
+}
+
+async function loadData(){
+  setLoad(true);hideErr2();
+  try{
+    const days=parseInt(document.getElementById('period').value);
+    const from=Date.now()-days*24*60*60*1000;
+    const r=await fetch(`${BASE}/api/calls`,{
+      method:'POST',
+      headers:{'Authorization':`Bearer ${KEY}`,'Content-Type':'application/json'},
+      body:JSON.stringify({filter_criteria:{agent_id:[AID],start_timestamp:from},limit:1000,sort_order:'descending'})
+    });
+    if(!r.ok)throw new Error(await r.text());
+    const d=await r.json();
+    calls=d.calls||[];
+    renderAll();
+    document.getElementById('updated').textContent='Actualizado '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){showErr2('Error: '+e.message)}
+  finally{setLoad(false)}
+}
+
+function renderAll(){
+  const tot=calls.length;
+  const ended=calls.filter(c=>c.call_status==='ended').length;
+  const fH=calls.filter(c=>fh(c.start_timestamp)).length;
+  const durs=calls.filter(c=>c.duration_ms>0).map(c=>c.duration_ms/1000);
+  const avg=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):0;
+
+  document.getElementById('k1').textContent=tot||'0';
+  document.getElementById('k2').textContent=fs(avg);
+  document.getElementById('k3').textContent=ended||'0';
+  document.getElementById('k4').textContent=fH||'0';
+  document.getElementById('k4b').textContent=fH||'0';
+  document.getElementById('b1').textContent=tot>0?`${tot} total`:'0 llamadas';
+  document.getElementById('k1s').textContent=tot===0?'Sin llamadas en el periodo':`${ended} completadas`;
+  document.getElementById('k3s').textContent=tot>0?`${Math.round(ended/tot*100)}% del total`:'—';
+
+  renderArea();renderPie();renderIntents();renderFeed();renderTable();renderAgentStats();
+}
+
+function renderArea(){
+  const days=parseInt(document.getElementById('period').value);
+  const map={};
+  for(let i=days-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});map[k]=0}
+  calls.forEach(c=>{if(!c.start_timestamp)return;const k=new Date(c.start_timestamp).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'});if(map[k]!==undefined)map[k]++});
+  const labels=Object.keys(map),data=Object.values(map);
+  const cfg={grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(255,255,255,0.3)',font:{size:9.5,family:'Plus Jakarta Sans'}},tooltip:{backgroundColor:'#1E1F2B',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,titleColor:'rgba(255,255,255,0.4)',bodyColor:'#F1F0F5',padding:10}};
+  const ctx=document.getElementById('aC');if(!ctx)return;
+  if(CH.a)CH.a.destroy();
+  CH.a=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Llamadas',data,borderColor:'#7C6FE0',backgroundColor:'rgba(124,111,224,0.1)',borderWidth:2,tension:.4,fill:true,pointRadius:3,pointBackgroundColor:'#7C6FE0'}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false},tooltip:cfg.tooltip},scales:{x:{grid:cfg.grid,ticks:cfg.ticks,border:{display:false}},y:{grid:cfg.grid,ticks:{...cfg.ticks,stepSize:1,precision:0},border:{display:false},min:0}}}});
+}
+
+function renderPie(){
+  const ended=calls.filter(c=>c.call_status==='ended').length;
+  const error=calls.filter(c=>c.call_status==='error').length;
+  const other=calls.length-ended-error;
+  const ctx=document.getElementById('pC');if(!ctx)return;
+  if(CH.p)CH.p.destroy();
+  const tt={backgroundColor:'#1E1F2B',borderColor:'rgba(255,255,255,0.08)',borderWidth:1,titleColor:'rgba(255,255,255,0.4)',bodyColor:'#F1F0F5',padding:10};
+  if(calls.length===0){
+    CH.p=new Chart(ctx,{type:'doughnut',data:{labels:['Sin datos'],datasets:[{data:[1],backgroundColor:['#252638'],borderColor:'#12131A',borderWidth:3}]},options:{responsive:true,cutout:'68%',plugins:{legend:{display:false},tooltip:{enabled:false}}}});
+    document.getElementById('pl').innerHTML='<div style="font-size:11px;color:var(--t3);text-align:center">Sin llamadas</div>';return;
+  }
+  CH.p=new Chart(ctx,{type:'doughnut',data:{labels:['Completadas','Error','Otras'],datasets:[{data:[ended,error,other],backgroundColor:['#7C6FE0','#F87171','#4A4960'],borderColor:'#12131A',borderWidth:3,hoverOffset:4}]},options:{responsive:true,cutout:'68%',plugins:{legend:{display:false},tooltip:tt}}});
+  document.getElementById('pl').innerHTML=[['#7C6FE0','Completadas',ended],['#F87171','Error',error],['#4A4960','Otras',other]].map(([c,l,v])=>`<div style="display:flex;justify-content:space-between;font-size:11px"><div style="display:flex;align-items:center;gap:5px"><div style="width:8px;height:8px;border-radius:50%;background:${c}"></div><span style="color:var(--t2)">${l}</span></div><span style="font-weight:600">${v}</span></div>`).join('');
+}
+
+function renderIntents(){
+  const map={};
+  calls.forEach(c=>{const i=intent(c.transcript||'');map[i]=(map[i]||0)+1});
+  const sorted=Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  const max=sorted[0]?.[1]||1;
+  const colors={'Pedir cita':'#7C6FE0','Consulta precio':'#9B8FEF','Urgencia':'#F87171','Consulta horario':'#34D399','Consulta general':'#4A4960','Sin transcript':'#252638'};
+  const el=document.getElementById('il');
+  if(!sorted.length){el.innerHTML='<div class="emp"><div class="big">📊</div><p>Sin llamadas</p></div>';return}
+  el.innerHTML=sorted.slice(0,5).map(([i,n])=>`<div class="ir"><div class="im"><span class="in">${i}</span><span class="inum">${n}</span></div><div class="itr"><div class="ifl" style="width:${Math.round(n/max*100)}%;background:${colors[i]||'#7C6FE0'}"></div></div></div>`).join('');
+}
+
+function renderFeed(){
+  const el=document.getElementById('feed');
+  if(!calls.length){el.innerHTML='<div class="emp"><div class="big">📡</div><p>Sin actividad</p></div>';return}
+  el.innerHTML=calls.slice(0,8).map(c=>{
+    const i=intent(c.transcript||'');const isF=fh(c.start_timestamp);
+    const dc=c.call_status==='ended'?'var(--green)':c.call_status==='error'?'var(--red)':'var(--amber)';
+    return`<div class="fi"><div class="fd" style="background:${dc}"></div><div><div class="fa">${i}${isF?' 🌙':''} · ${fs(c.duration_ms/1000)}</div><div class="ft">${fd(c.start_timestamp)} ${ft(c.start_timestamp)}</div></div></div>`;
+  }).join('');
+}
+
+function renderTable(){
+  document.getElementById('cnt').textContent=`${calls.length} llamadas`;
+  const tb=document.getElementById('tb');
+  if(!calls.length){tb.innerHTML='<tr><td colspan="7"><div class="emp"><div class="big">📞</div><p>Sin llamadas en el periodo</p></div></td></tr>';return}
+  tb.innerHTML=calls.map(c=>{
+    const i=intent(c.transcript||'');const isF=fh(c.start_timestamp);
+    const sc=c.call_status==='ended'?'pg':c.call_status==='error'?'pr2':'pa';
+    const ic=i==='Urgencia'?'pr2':i==='Pedir cita'?'pp':'pn';
+    const tr=c.transcript?c.transcript.slice(0,120)+'...':'Sin transcript';
+    return`<tr><td style="color:var(--t3);white-space:nowrap">${fd(c.start_timestamp)}</td><td>${ft(c.start_timestamp)}</td><td>${fs(c.duration_ms/1000)}</td><td><span class="pill ${sc}">${c.call_status}</span></td><td><span class="pill ${ic}">${i}</span></td><td><span class="pill ${isF?'pa':'pn'}">${isF?'🌙 Sí':'No'}</span></td><td><div class="trbox" onclick="this.classList.toggle('exp')">${tr}</div></td></tr>`;
+  }).join('');
+}
+
+function renderAgentDetails(a){
+  document.getElementById('ag-det').innerHTML=`
+    <div class="inr"><span class="ink">Agent ID</span><span class="inv">${AID.slice(0,18)}...</span></div>
+    <div class="inr"><span class="ink">Nombre</span><span class="inv n">${a.agent_name||'—'}</span></div>
+    <div class="inr"><span class="ink">Voz</span><span class="inv n">${a.voice_id||'—'}</span></div>
+    <div class="inr"><span class="ink">Idioma</span><span class="inv n">${a.language||'es-ES'}</span></div>
+    <div class="inr"><span class="ink">Estado</span><span class="inv n" style="color:var(--green)">Activo</span></div>`;
+}
+
+function renderAgentStats(){
+  const tot=calls.length,ended=calls.filter(c=>c.call_status==='ended').length;
+  const durs=calls.filter(c=>c.duration_ms>0).map(c=>c.duration_ms/1000);
+  const avg=durs.length?Math.round(durs.reduce((a,b)=>a+b,0)/durs.length):0;
+  const total_s=Math.round(durs.reduce((a,b)=>a+b,0));
+  const fH=calls.filter(c=>fh(c.start_timestamp)).length;
+  document.getElementById('ag-st').innerHTML=`
+    <div class="inr"><span class="ink">Total llamadas</span><span class="inv n">${tot}</span></div>
+    <div class="inr"><span class="ink">Completadas</span><span class="inv n" style="color:var(--green)">${ended}</span></div>
+    <div class="inr"><span class="ink">Tasa éxito</span><span class="inv n">${tot>0?Math.round(ended/tot*100):0}%</span></div>
+    <div class="inr"><span class="ink">Duración media</span><span class="inv n">${fs(avg)}</span></div>
+    <div class="inr"><span class="ink">Tiempo total</span><span class="inv n">${fs(total_s)}</span></div>
+    <div class="inr"><span class="ink">Fuera horario</span><span class="inv n" style="color:var(--amber)">${fH}</span></div>`;
+}
+
+function nav(v,el){
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  if(el)el.classList.add('active');
+  ['r','l','a'].forEach(id=>{document.getElementById('v'+id).classList.toggle('on',id===v)});
+  const names={r:'Inicio',l:'Llamadas',a:'Mi Agente'};
+  document.getElementById('vname').textContent=names[v]||v;
+}
+
+function setLoad(on){
+  document.getElementById('lbar').style.display=on?'block':'none';
+  const b=document.getElementById('ref-btn');b.textContent=on?'↻ Cargando...':'↻ Actualizar';b.disabled=on;
+}
+function showErr(m){document.getElementById('s-err').textContent=m;document.getElementById('s-err').style.display='block'}
+function showErr2(m){const e=document.getElementById('err-banner');e.textContent=m;e.style.display='block'}
+function hideErr2(){document.getElementById('err-banner').style.display='none'}
+function logout(){sessionStorage.removeItem('rk');KEY='';document.getElementById('setup').style.display='flex';document.getElementById('sb').style.display='none';document.getElementById('main').style.display='none';document.getElementById('api-inp').value='';document.getElementById('btn-conn').disabled=false;document.getElementById('btn-conn').textContent='Conectar agente →'}
+
+// Restore session
+const sk=sessionStorage.getItem('rk');
+if(sk){
+  KEY=sk;
+  fetch(`${BASE}/api/agent?id=${AID}`,{headers:{'Authorization':`Bearer ${sk}`}})
+    .then(r=>r.ok?r.json():null).then(a=>{if(a)launch(a)}).catch(()=>{});
+}
+
+document.getElementById('api-inp').addEventListener('keydown',e=>{if(e.key==='Enter')connect()});
+setInterval(()=>{if(KEY)loadData()},5*60*1000);
+</script>
+</body>
+</html>
